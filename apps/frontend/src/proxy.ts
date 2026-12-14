@@ -43,6 +43,11 @@ export async function proxy(request: NextRequest) {
   }
 
   if (
+    // Leave workspace invites and provider hand-offs on the original auth path.
+    (nextUrl.pathname === '/' && !authCookie && !nextUrl.searchParams.has('org') &&
+      !nextUrl.searchParams.has('provider') && !nextUrl.searchParams.has('code') &&
+      !nextUrl.searchParams.has('returnUrl')) ||
+    ['/guide', '/terms', '/privacy'].includes(nextUrl.pathname) ||
     nextUrl.pathname.startsWith('/uploads/') ||
     nextUrl.pathname.startsWith('/p/') ||
     nextUrl.pathname.startsWith('/provider/') ||
@@ -98,6 +103,10 @@ export async function proxy(request: NextRequest) {
   const org = nextUrl.searchParams.get('org');
   const url = new URL(nextUrl).search;
   if (!nextUrl.pathname.startsWith('/auth') && !authCookie) {
+    if (process.env.DISABLE_REGISTRATION === 'true' && !org &&
+        !nextUrl.searchParams.has('provider') && !nextUrl.searchParams.has('code')) {
+      return NextResponse.redirect(new URL('/auth/login' + url, nextUrl.href));
+    }
     const providers = ['google', 'settings'];
     const findIndex = providers.find((p) => nextUrl.href.indexOf(p) > -1);
     const additional = !findIndex

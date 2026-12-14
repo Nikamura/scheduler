@@ -54,7 +54,7 @@ jobs:
             notes=$(printf '%s\n' \
               '> [!CAUTION]' \
               '> **Security update: upgrade now.** This release fixes security vulnerabilities.' \
-              "> If you run Postiz yourself, update to \`ghcr.io/gitroomhq/postiz-app:$TAG\` (or \`latest\`) as soon as possible." \
+              "> If you run Karolis dev Scheduler yourself, update to \`ghcr.io/nikamura/scheduler:$TAG\` (or \`latest\`) as soon as possible." \
               '')
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag \
               --title "$TAG: security update, upgrade now" --notes "$notes" --generate-notes

@@ -26,7 +26,7 @@ export const HubspotInstalled: FC = () => {
         approveLabel: t('ok', 'OK'),
         description: t(
           'hubspot_installed_description',
-          'Connect the channels you want to post to here in Postiz. Then, in HubSpot, open Agent Hub > Agent Builder, add a tool, pick Postiz MCP under MCP Servers and click Connect and add.'
+          'Connect the channels you want to post to here in Scheduler. Then, in HubSpot, open Agent Hub > Agent Builder, add a tool, pick Scheduler MCP under MCP Servers and click Connect and add.'
         ),
       });
       // like Onboarding, drop the param once closed so a calendar reload

@@ -22,7 +22,13 @@ type Inputs = {
   providerToken: '';
   provider: 'LOCAL';
 };
-export function Login() {
+export function Login({
+  google,
+  inviteOnly,
+}: {
+  google: boolean;
+  inviteOnly: boolean;
+}) {
   const t = useT();
   const [loading, setLoading] = useState(false);
   const [notActivated, setNotActivated] = useState(false);
@@ -66,6 +72,13 @@ export function Login() {
       setLoading(false);
     }
   };
+  const showProviders =
+    !isGeneral ||
+    genericOauth ||
+    google ||
+    appleClientId ||
+    neynarClientId ||
+    billingEnabled;
   return (
     <FormProvider {...form}>
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
@@ -75,31 +88,36 @@ export function Login() {
               {t('sign_in', 'Sign In')}
             </h1>
           </div>
-          <div className="text-[14px] mt-[32px] mb-[12px]">
-            {t('continue_with', 'Continue With')}
-          </div>
+          {showProviders && (
+            <div className="text-[14px] mt-[32px] mb-[12px]">
+              {t('continue_with', 'Continue With')}
+            </div>
+          )}
           <div className="flex flex-col">
-            {isGeneral && genericOauth ? (
-              <OauthProvider />
-            ) : !isGeneral ? (
-              <GithubProvider />
-            ) : (
-              <div className="gap-[8px] flex">
-                <GoogleProvider />
-                {!!appleClientId && <AppleProvider />}
-                {!!neynarClientId && <FarcasterProvider />}
-                {billingEnabled && <WalletProvider />}
+            {showProviders &&
+              (isGeneral && genericOauth ? (
+                <OauthProvider />
+              ) : !isGeneral ? (
+                <GithubProvider />
+              ) : (
+                <div className="gap-[8px] flex">
+                  {google && <GoogleProvider />}
+                  {!!appleClientId && <AppleProvider />}
+                  {!!neynarClientId && <FarcasterProvider />}
+                  {billingEnabled && <WalletProvider />}
+                </div>
+              ))}
+            {showProviders && (
+              <div className="h-[20px] mb-[24px] mt-[24px] relative">
+                <div className="absolute w-full h-[1px] bg-fifth top-[50%] -translate-y-[50%]" />
+                <div
+                  className={`absolute z-[1] justify-center items-center w-full start-0 -top-[4px] flex`}
+                >
+                  <div className="px-[16px]">{t('or', 'or')}</div>
+                </div>
               </div>
             )}
-            <div className="h-[20px] mb-[24px] mt-[24px] relative">
-              <div className="absolute w-full h-[1px] bg-fifth top-[50%] -translate-y-[50%]" />
-              <div
-                className={`absolute z-[1] justify-center items-center w-full start-0 -top-[4px] flex`}
-              >
-                <div className="px-[16px]">{t('or', 'or')}</div>
-              </div>
-            </div>
-            <div className="flex flex-col gap-[12px]">
+            <div className="flex flex-col gap-[12px] mt-4">
               <div className="text-textColor">
                 <Input
                   label="Email"
@@ -143,12 +161,24 @@ export function Login() {
                     {t('sign_in_1', 'Sign in')}
                   </Button>
                 </div>
-                <p className="mt-4 text-sm">
-                  {t('don_t_have_an_account', "Don't Have An Account?")}&nbsp;
-                  <Link href="/auth" className="underline cursor-pointer">
-                    {t('sign_up', 'Sign Up')}
-                  </Link>
-                </p>
+                {inviteOnly ? (
+                  <p className="mt-4 text-sm">
+                    Need access?{' '}
+                    <a
+                      className="underline"
+                      href="mailto:karolis@karolis.dev?subject=Scheduler%20invitation"
+                    >
+                      Request an invitation
+                    </a>
+                  </p>
+                ) : (
+                  <p className="mt-4 text-sm">
+                    {t('don_t_have_an_account', "Don't Have An Account?")}&nbsp;
+                    <Link href="/auth" className="underline cursor-pointer">
+                      {t('sign_up', 'Sign Up')}
+                    </Link>
+                  </p>
+                )}
                 <p className="mt-4 text-sm">
                   <Link
                     href="/auth/forgot"

@@ -7,6 +7,7 @@ export const Checkbox = forwardRef<
   null,
   {
     checked?: boolean;
+    disabled?: boolean;
     disableForm?: boolean;
     name?: string;
     className?: string;
@@ -27,6 +28,7 @@ export const Checkbox = forwardRef<
   const val = watch || checked;
 
   const changeStatus = useCallback(() => {
+    if (props.disabled) return;
     props?.onChange?.({
       target: {
         name: props.name!,
@@ -42,12 +44,13 @@ export const Checkbox = forwardRef<
         },
       });
     }
-  }, [val]);
+  }, [val, props, register, disableForm]);
   return (
-    <div className="flex gap-[10px]">
+    <div className={clsx("flex gap-[10px]", props.disabled && "opacity-50 cursor-not-allowed")}>
       <div
         ref={ref}
         {...disableForm ? {} : form.register(props.name!)}
+        aria-disabled={props.disabled}
         onClick={changeStatus}
         className={clsx(
           'cursor-pointer rounded-[4px] select-none w-[24px] h-[24px] shrink-0 justify-center items-center flex text-white',

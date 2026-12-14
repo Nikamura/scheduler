@@ -35,7 +35,6 @@ import useCookie from 'react-use-cookie';
 import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
 import { ChannelsAfterPayment } from '@gitroom/frontend/components/layout/check.payment';
 import { HubspotInstalled } from '@gitroom/frontend/components/launches/hubspot.installed';
-import { ReviewAskBanner } from '@gitroom/frontend/components/launches/review.ask.banner';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { Input } from '@gitroom/react/form/input';
 import { Button } from '@gitroom/react/form/button';
@@ -483,7 +482,6 @@ export const LaunchesComponent = () => {
   const [reload, setReload] = useState(false);
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
   const [channelsOpen, setChannelsOpen] = useState(false);
-  const [mode] = useCookie('mode', 'dark');
   const { isLoading, data: integrations, mutate } = useIntegrationList();
 
   const totalNonDisabledChannels = useMemo(() => {
@@ -735,15 +733,7 @@ export const LaunchesComponent = () => {
                 (collapseMenu === '0' || channelsOpen) && (
                   <div className="flex-1 max-h-[500px] justify-center items-center flex">
                     <div className="flex flex-col gap-[12px] text-center">
-                      <img
-                        src={
-                          mode === 'dark'
-                            ? '/no-channels.svg'
-                            : '/no-channels-colors.svg'
-                        }
-                        alt="No channels"
-                        className="mx-auto min-w-[100%]"
-                      />
+                      <img src="/scheduler.png" alt="" width="90" height="90" className="mx-auto rounded-[24px]" />
                       <div className="font-[600] text-[20px]">
                         {t('no_channels', 'No channels yet')}
                       </div>
@@ -813,7 +803,6 @@ export const LaunchesComponent = () => {
               </div>
             )}
           </div>
-          <ReviewAskBanner />
           <Filters />
           <div className="flex-1 flex">
             <Calendar />

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { loadStripe } from '@stripe/stripe-js';
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 
 export const usePaymentAction = () => {

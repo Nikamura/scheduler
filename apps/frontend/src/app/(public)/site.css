@@ -1,0 +1,243 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #14142e;
+  background: #fcf9f4;
+  font-weight: 500;
+  line-height: 1.65;
+}
+header,
+main,
+footer {
+  width: min(1120px, 90%);
+  margin: auto;
+}
+header,
+footer,
+nav,
+.actions,
+figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 26px;
+}
+header,
+footer,
+figcaption {
+  justify-content: space-between;
+}
+header {
+  padding: 26px 0;
+  border-bottom: 1px solid #dfdbd6;
+}
+header a {
+  display: flex;
+  text-decoration: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+a:hover {
+  color: #aa2941;
+}
+.button {
+  display: inline-flex;
+  padding: 11px 22px;
+  background: #14142e;
+  color: white;
+  text-decoration: none;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.button:hover {
+  color: white;
+  background: #373857;
+}
+.primary {
+  padding: 15px 24px;
+  background: #b82d47;
+}
+.primary:hover {
+  background: #902239;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 7%;
+  padding: 85px 0;
+}
+.eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #aa2941;
+}
+h1,
+h2,
+p,
+figure {
+  margin: 0;
+}
+h1 {
+  margin: 18px 0 24px;
+  font-size: clamp(44px, 5.4vw, 72px);
+  letter-spacing: -0.062em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: #ae304a;
+}
+.intro {
+  font-size: 19px;
+  max-width: 46ch;
+  color: #525162;
+}
+.actions {
+  margin-top: 32px;
+  font-weight: 700;
+  font-size: 15px;
+}
+figure {
+  background: #151631;
+  color: white;
+  border-radius: 28px;
+  padding: clamp(18px, 3vw, 32px);
+  box-shadow: 0 20px 50px #1818361a;
+}
+figcaption {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  padding-bottom: 16px;
+}
+figcaption span {
+  font-size: 12px;
+  color: #dfdbea;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.entry {
+  display: grid;
+  grid-template-columns: 44px 58px 1fr;
+  gap: 18px;
+  align-items: center;
+  padding: 20px 0;
+  border-top: 1px solid #ffffff24;
+  font-size: 15px;
+}
+.entry:last-child {
+  padding-bottom: 0;
+}
+.entry small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #c4c4d6;
+}
+.entry strong small {
+  color: #a4e6c8;
+}
+.entry:nth-child(3) strong small {
+  color: #ffaba2;
+}
+.entry:last-child strong small {
+  color: #cac9ec;
+}
+.entry i {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 60% 90%, #c35133 32%, transparent 33%),
+    linear-gradient(120deg, #ffdaa8 47%, #f79973 48%);
+}
+.entry:nth-child(3) i {
+  background: repeating-radial-gradient(
+    ellipse at 20% 80%,
+    #a1cfc7 0 12%,
+    #407778 14% 25%,
+    #ffeed8 26% 32%
+  );
+}
+.entry:last-child i {
+  background: radial-gradient(ellipse at 50% 20%, #7a3648 23%, transparent 24%),
+    radial-gradient(ellipse at 50% 90%, #ffcdb4 45%, #da785e 46%);
+}
+.details {
+  border-top: 1px solid #dfdbd6;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+  padding: 42px 0 56px;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  margin-bottom: 10px;
+  line-height: 1.3;
+}
+.details p {
+  color: #525162;
+  font-size: 15px;
+}
+footer {
+  border-top: 1px solid #dfdbd6;
+  font-size: 14px;
+  padding: 28px 0 42px;
+}
+.policy-page {
+  max-width: 740px;
+  padding: 56px 0;
+  overflow-wrap: anywhere;
+}
+.policy-page h1 {
+  font-size: clamp(38px, 5vw, 56px);
+}
+.policy-page h2 {
+  margin-top: 32px;
+}
+.policy-page p {
+  margin-bottom: 16px;
+}
+.policy-page a {
+  color: #a22b40;
+}
+@media (max-width: 800px) {
+  .hero,
+  .details {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 36px 0;
+  }
+  header {
+    gap: 8px;
+    padding: 18px 0;
+  }
+  header a span {
+    font-size: 15px !important;
+  }
+  header img {
+    width: 32px;
+    height: 32px;
+  }
+  header .button {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .entry {
+    gap: 12px;
+    grid-template-columns: 36px 48px 1fr;
+    font-size: 14px;
+  }
+  .actions {
+    gap: 18px;
+  }
+}

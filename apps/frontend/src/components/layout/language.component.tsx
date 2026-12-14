@@ -105,7 +105,6 @@ export const ChangeLanguageComponent = () => {
           >
             <ReactCountryFlag
               countryCode={getCountryCodeForFlag(language)}
-              svg
               style={{
                 width: '1.5em',
                 height: '1.5em',
@@ -139,7 +138,6 @@ export const LanguageComponent = () => {
     >
       <ReactCountryFlag
         countryCode={getCountryCodeForFlag(currentLanguage)}
-        svg
         style={{
           width: '22px',
           height: '22px',

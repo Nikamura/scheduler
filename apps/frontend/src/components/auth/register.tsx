@@ -42,7 +42,7 @@ type Inputs = {
   providerToken: string;
   provider: string;
 };
-export function Register() {
+export function Register({ google }: { google: boolean }) {
   const getQuery = useSearchParams();
   const fetch = useFetch();
   const [provider] = useState(getQuery?.get('provider')?.toUpperCase());
@@ -70,13 +70,17 @@ export function Register() {
     }
   }, [provider, code]);
   if (!code && !provider) {
-    return <RegisterAfter token="" provider="LOCAL" />;
+    return <RegisterAfter google={google} token="" provider="LOCAL" />;
   }
   if (!show) {
     return <LoadingComponent />;
   }
   return (
-    <RegisterAfter token={code} provider={provider?.toUpperCase() || 'LOCAL'} />
+    <RegisterAfter
+      google={google}
+      token={code}
+      provider={provider?.toUpperCase() || 'LOCAL'}
+    />
   );
 }
 function getHelpfulReasonForRegistrationFailure(httpCode: number) {
@@ -89,9 +93,11 @@ function getHelpfulReasonForRegistrationFailure(httpCode: number) {
   return 'Unhandled error: ' + httpCode;
 }
 export function RegisterAfter({
+  google,
   token,
   provider,
 }: {
+  google: boolean;
   token: string;
   provider: string;
 }) {
@@ -103,6 +109,13 @@ export function RegisterAfter({
     appleClientId,
     billingEnabled,
   } = useVariables();
+  const showProviders =
+    !isGeneral ||
+    genericOauth ||
+    google ||
+    appleClientId ||
+    neynarClientId ||
+    billingEnabled;
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const fireEvents = useFireEvents();
@@ -173,11 +186,14 @@ export function RegisterAfter({
               {t('sign_up', 'Sign Up')}
             </h1>
           </div>
-          <div className="text-[14px] mt-[32px] mb-[12px]">
-            {t('continue_with', 'Continue With')}
-          </div>
+          {showProviders && !isAfterProvider && (
+            <div className="text-[14px] mt-[32px] mb-[12px]">
+              {t('continue_with', 'Continue With')}
+            </div>
+          )}
           <div className="flex flex-col text-[14px]">
-            {!isAfterProvider &&
+            {showProviders &&
+              !isAfterProvider &&
               (!isGeneral ? (
                 <GithubProvider />
               ) : (
@@ -185,14 +201,14 @@ export function RegisterAfter({
                   {genericOauth && isGeneral ? (
                     <OauthProvider />
                   ) : (
-                    <GoogleProvider />
+                    google && <GoogleProvider />
                   )}
                   {!!appleClientId && <AppleProvider />}
                   {!!neynarClientId && <FarcasterProvider />}
                   {billingEnabled && <WalletProvider />}
                 </div>
               ))}
-            {!isAfterProvider && (
+            {showProviders && !isAfterProvider && (
               <div className="h-[20px] mb-[24px] mt-[24px] relative">
                 <div className="absolute w-full h-[1px] bg-fifth top-[50%] -translate-y-[50%]" />
                 <div
@@ -202,7 +218,7 @@ export function RegisterAfter({
                 </div>
               </div>
             )}
-            <div className="flex flex-col gap-[12px]">
+            <div className="flex flex-col gap-[12px] mt-4">
               <div className="text-textColor">
                 {!isAfterProvider && (
                   <>
@@ -239,7 +255,7 @@ export function RegisterAfter({
                 )}
                 &nbsp;
                 <a
-                  href={`https://postiz.com/terms`}
+                  href={`/terms`}
                   className="underline hover:font-bold"
                   rel="nofollow"
                 >
@@ -248,7 +264,7 @@ export function RegisterAfter({
                 &nbsp;
                 {t('and', 'and')}&nbsp;
                 <a
-                  href={`https://postiz.com/privacy`}
+                  href={`/privacy`}
                   rel="nofollow"
                   className="underline hover:font-bold"
                 >

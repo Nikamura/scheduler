@@ -1,3 +1,4 @@
+import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -29,7 +30,7 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
   [
     'TikTok can have one video or one picture or multiple pictures, it cannot be without an attachment.',
     'content_posting_method=DIRECT_POST publishes the post to the account. content_posting_method=UPLOAD does NOT publish: it only sends the media to the user inbox of the TikTok app, where the user must manually complete and publish it within 24 hours or it is discarded. Use DIRECT_POST unless the user explicitly asks to review or edit the post inside the TikTok app first.',
-    'With content_posting_method=UPLOAD, TikTok ignores every setting except the title / post content, and keeps those for photo posts only - a video arrives in the inbox without its caption (the description is empty or just "#Postiz"), so the user has to type the caption in the TikTok app. Never tell the user that video_made_with_ai, privacy_level, duet, stitch, comment, autoAddMusic, brand_content_toggle or brand_organic_toggle will be applied in UPLOAD mode - they are silently discarded. If the user asks for any of those settings, tell them it requires DIRECT_POST.',
+    'With content_posting_method=UPLOAD, TikTok ignores every setting except the title / post content, and keeps those for photo posts only - a video arrives in the inbox without its caption, so the user has to type the caption in the TikTok app. Never tell the user that video_made_with_ai, privacy_level, duet, stitch, comment, autoAddMusic, brand_content_toggle or brand_organic_toggle will be applied in UPLOAD mode - they are silently discarded. If the user asks for any of those settings, tell them it requires DIRECT_POST.',
     'video_made_with_ai, duet and stitch apply to video posts only. TikTok has no equivalent field for photo posts, so those settings are discarded when the attachment is a picture.',
   ].join(' ')
 )
@@ -241,7 +242,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       return {
         type: 'bad-body' as const,
         value:
-          'You have to upload the picture/video to Postiz when sending a URL',
+          'You have to upload the picture/video to Scheduler when sending a URL',
       };
     }
 
@@ -419,25 +420,35 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     };
   }
 
-  async maxVideoLength(accessToken: string) {
-    const {
-      data: { max_video_post_duration_sec },
-    } = await (
-      await fetch(
-        'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json; charset=UTF-8',
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      )
-    ).json();
-
+  @DashboardFunction()
+  async creatorSettings(accessToken: string) {
+    const response = await fetch(
+      'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+    const { data, error } = await response.json();
+    if (!response.ok || error?.code !== 'ok' || !Array.isArray(data?.privacy_level_options)) {
+      throw new Error('TikTok creator settings are unavailable. Try again later.');
+    }
     return {
-      maxDurationSeconds: max_video_post_duration_sec,
+      nickname: data.creator_nickname,
+      privacy: data.privacy_level_options as string[],
+      maxDurationSeconds: data.max_video_post_duration_sec,
+      commentDisabled: !!data.comment_disabled,
+      duetDisabled: !!data.duet_disabled,
+      stitchDisabled: !!data.stitch_disabled,
     };
+  }
+
+  async maxVideoLength(accessToken: string) {
+    const { maxDurationSeconds } = await this.creatorSettings(accessToken);
+    return { maxDurationSeconds };
   }
 
   // Single status check for a publish_id, no loops and no timers: `post` returns
@@ -575,8 +586,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
             ? { title: firstPost.message }
             : {}),
           ...(isPhoto ? { description: firstPost.message } : {}),
-          privacy_level:
-            firstPost.settings.privacy_level || 'PUBLIC_TO_EVERYONE',
+          privacy_level: firstPost.settings.privacy_level,
           ...(isPhoto
             ? {}
             : { disable_duet: !this.assetBoolean(firstPost.settings.duet) }),
@@ -912,6 +922,19 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     const [firstPost] = postDetails;
     const isPhoto = !hasExtension(firstPost?.media?.[0]?.path, 'mp4');
     const videoPath = firstPost?.media?.[0]?.path!;
+    if (this.contentPostingMethod(firstPost) === 'DIRECT_POST') {
+      const creator = await this.creatorSettings(accessToken);
+      const settings = firstPost.settings;
+      if (!creator.privacy.includes(settings.privacy_level) ||
+          (settings.privacy_level === 'SELF_ONLY' && this.assetBoolean(settings.brand_content_toggle))) {
+        throw new Error('Choose an available TikTok audience before publishing.');
+      }
+      if ((creator.commentDisabled && this.assetBoolean(settings.comment)) ||
+          (!isPhoto && ((creator.duetDisabled && this.assetBoolean(settings.duet)) ||
+            (creator.stitchDisabled && this.assetBoolean(settings.stitch))))) {
+        throw new Error('Review your TikTok interaction permissions before publishing.');
+      }
+    }
 
     // For videos we only need the total size up front (HEAD / statSync) so we
     // can init the upload; the bytes themselves are streamed later, never fully
