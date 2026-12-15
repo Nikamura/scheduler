@@ -103,3 +103,37 @@ test('a failed creator lookup never falls back to public visibility', async (t) 
     /unavailable/
   );
 });
+
+test('TikTok pulls server media for Direct Post and inbox, including legacy URLs', async (t) => {
+  const provider = new TiktokProvider();
+  process.env.FRONTEND_URL = domain;
+  process.env.UPLOAD_DIRECTORY = '/uploads';
+  const probe = t.mock.method(provider, 'checkDuration', async () => {});
+  t.mock.method(provider, 'creatorSettings', async () => ({
+    privacy: ['SELF_ONLY'], maxDurationSeconds: 30,
+  }));
+  const requests = [];
+  t.mock.method(provider, 'fetch', async (url, opts) => {
+    requests.push({ url, ...JSON.parse(opts.body) });
+    return Response.json({ data: { publish_id: 'accepted' }, error: { code: 'ok' } });
+  });
+  const publish = (path, method = 'DIRECT_POST') => provider.postPending('fixture', 'fixture', [{
+    id: 'test', message: 'Test',
+    settings: { content_posting_method: method, privacy_level: 'SELF_ONLY' },
+    media: [{ path }],
+  }], {});
+  const [result] = await publish('https://postiz.cn.lt/uploads/2026/12/test.mp4');
+  assert.equal(result.pendingData.publishId, 'accepted');
+  assert.deepEqual(probe.mock.calls[0].arguments, ['/uploads/2026/12/test.mp4', 30]);
+  assert.equal(requests[0].post_info.privacy_level, 'SELF_ONLY');
+  assert.deepEqual(requests[0].source_info, { source: 'PULL_FROM_URL', video_url: domain + '/uploads/2026/12/test.mp4' });
+  await publish('/uploads/new.mp4', 'UPLOAD');
+  assert.match(requests[1].url, /inbox\/video\/init/);
+  assert.deepEqual(requests[1].source_info, { source: 'PULL_FROM_URL', video_url: domain + '/uploads/new.mp4' });
+  await publish(domain + '/uploads/image.jpg');
+  assert.deepEqual(requests[2].source_info.photo_images, [domain + '/uploads/image.jpg']);
+  await assert.rejects(publish('https://other.invalid/uploads/test.mp4'), /media library/);
+  probe.mock.mockImplementation(async () => { throw new Error('duration limit'); });
+  await assert.rejects(publish('/uploads/long.mp4'), /duration limit/);
+  assert.equal(requests.length, 3);
+});

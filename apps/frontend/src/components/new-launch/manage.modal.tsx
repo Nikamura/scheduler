@@ -983,6 +983,9 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
     ]
   );
 
+  const tiktokBlock = useLaunchStore((state) =>
+    state.selectedIntegrations.map(({ integration }) => state.tiktokBlocks[integration.id]).find(Boolean)
+  );
   const scheduleLabel = dummy
     ? t('create_output', 'Create output')
     : !existingData?.integration
@@ -1068,7 +1071,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
         <MobileTopBar
           onBack={askClose}
           actions={mobileActions}
-          disabled={selectedIntegrations.length === 0 || loading || locked}
+          disabled={selectedIntegrations.length === 0 || loading || locked || !!tiktokBlock}
           loading={loading}
         >
           <DatePicker
@@ -1331,10 +1334,10 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               </button>
             )}
             {!addEditSets && (
-              <div ref={postNowRef} className="group cursor-pointer relative">
+              <div ref={postNowRef} title={tiktokBlock} className="group cursor-pointer relative">
                 <button
                   disabled={
-                    selectedIntegrations.length === 0 || loading || locked
+                    selectedIntegrations.length === 0 || loading || locked || !!tiktokBlock
                   }
                   onClick={schedule('schedule')}
                   className="text-white relative min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[16px]"
@@ -1376,7 +1379,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                   <button
                     onClick={schedule('now')}
                     disabled={
-                      selectedIntegrations.length === 0 || loading || locked
+                      selectedIntegrations.length === 0 || loading || locked || !!tiktokBlock
                     }
                     className={clsx(
                       'rounded-[8px] z-[300] disabled:cursor-not-allowed disabled:opacity-80 absolute bottom-[100%] -left-[12px] p-[12px] w-[206px] bg-newBgColorInner',

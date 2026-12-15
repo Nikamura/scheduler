@@ -1,5 +1,6 @@
 'use client';
 
+import { useLaunchStore } from '../../store';
 import { FC, useEffect, useMemo } from 'react';
 import {
   PostComment,
@@ -103,6 +104,28 @@ const TikTokSettings: FC<{
     );
   }, [hasMedia, isUploadMode, isVideo, t]);
 
+  const blockReason = isBusiness || isUploadMode
+    ? ''
+    : error || !creator
+    ? 'Wait for TikTok creator settings or retry.'
+    : disclose && !brand_content_toggle && !brand_organic_toggle
+    ? 'Select whose brand this post promotes.'
+    : '';
+  useEffect(() => {
+    const id = integration?.id;
+    if (!id || !blockReason) return;
+    useLaunchStore.setState(({ tiktokBlocks }) => ({
+      tiktokBlocks: { ...tiktokBlocks, [id]: blockReason },
+    }));
+    return () => {
+      useLaunchStore.setState(({ tiktokBlocks }) => {
+        const next = { ...tiktokBlocks };
+        delete next[id];
+        return { tiktokBlocks: next };
+      });
+    };
+  }, [blockReason, integration?.id]);
+
   const privacyLevel = [
     {
       value: 'PUBLIC_TO_EVERYONE',
@@ -203,6 +226,7 @@ const TikTokSettings: FC<{
             <option
               key={item.value}
               value={item.value}
+              title={item.value === 'SELF_ONLY' && brand_content_toggle ? 'Branded content cannot be private.' : undefined}
               disabled={item.value === 'SELF_ONLY' && brand_content_toggle}
             >
               {item.label}
@@ -427,6 +451,7 @@ const TikTokSettings: FC<{
         </div>
         {!isUploadMode && (
           <div className="my-[10px] text-[14px] text-balance">
+            <p>TikTok may take a few minutes to process your post before it appears on your profile.</p>
             {t(
               'by_posting_you_agree_to_tiktoks',
               "By posting, you agree to TikTok's"

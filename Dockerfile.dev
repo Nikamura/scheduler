@@ -29,4 +29,8 @@ COPY var/docker/nginx.conf /etc/nginx/nginx.conf
 RUN pnpm install --frozen-lockfile
 RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run build
 
+# Probe the local MP4 before TikTok pulls the verified media URL.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 CMD ["sh", "-c", "nginx && pnpm run pm2"]

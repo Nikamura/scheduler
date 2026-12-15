@@ -42,6 +42,7 @@ interface StoreState {
   tab: 0 | 1;
   current: string;
   comments: boolean | 'no-media';
+  tiktokBlocks: Record<string, string>;
   locked: boolean;
   hide: boolean;
   setLocked: (locked: boolean) => void;
@@ -158,6 +159,7 @@ const initialState = {
   tab: 0 as 0,
   isCreateSet: false,
   current: 'global',
+  tiktokBlocks: {},
   locked: false,
   hide: false,
   integrations: [] as Integrations[],
