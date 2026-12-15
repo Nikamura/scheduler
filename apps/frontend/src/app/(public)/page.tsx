@@ -74,7 +74,7 @@ export default function Home() {
           <h2>Channel availability</h2>
           <p>
             Facebook and Instagram access is limited to authorised app roles.
-            TikTok is currently available only for private sandbox testing.
+            TikTok Direct Post is currently limited to private posts on private accounts.
           </p>
         </div>
       </section>

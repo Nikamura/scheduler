@@ -32,8 +32,9 @@ export default function Guide() {
       </p>
       <h2>Account access</h2>
       <p>
-        Facebook and Instagram currently require an app role. TikTok testing is
-        restricted to authorised sandbox users and private posts. For help with
+        Facebook and Instagram currently require an app role. TikTok Direct Post
+        currently requires a private account and the Self only audience.
+        You can also send a draft to TikTok to finish editing there. For help with
         invitations, access or deletion, email{' '}
         <a href="mailto:karolis@karolis.dev">karolis@karolis.dev</a>.
       </p>
