@@ -2,7 +2,7 @@
 
 A self-hosted social publishing calendar operated by Karolis dev MB. Creators can sign in to a workspace, connect a channel, preview posts and plan publishing times. The application uses its own local accounts and operator-configured social apps.
 
-This is a modified version of [Postiz v2.26.4](https://github.com/gitroomhq/postiz-app/tree/v2.26.4). The `scheduler` branch contains this fork. The upstream project and its hosted service are independent of Karolis dev MB. See [NOTICE](NOTICE.md), [the AGPL license](LICENSE), and [the upstream sync runbook](docs/upstream-sync.md).
+This is a modified version of [Postiz v2.28.0](https://github.com/gitroomhq/postiz-app/tree/v2.28.0). The `scheduler` branch contains this fork. The upstream project and its hosted service are independent of Karolis dev MB. See [NOTICE](NOTICE.md), [the AGPL license](LICENSE), and [the upstream sync runbook](docs/upstream-sync.md).
 
 ## Running the fork
 
