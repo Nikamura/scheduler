@@ -1,0 +1,178 @@
+name: Check upstream Postiz releases
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  push:
+    branches:
+      - scheduler
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-sync-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.repository == 'Nikamura/scheduler'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout scheduler
+        uses: actions/checkout@v4
+        with:
+          ref: scheduler
+          fetch-depth: 0
+
+      - name: Check upstream Postiz against scheduler
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM_REPO: gitroomhq/postiz-app
+          FORK_REPO: ${{ github.repository }}
+          SYNC_LABEL: upstream-sync
+        run: |
+          set -euo pipefail
+
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --tags --no-recurse-submodules upstream
+
+          BASE_TAG=$(git tag --merged HEAD --list 'v*' --sort=-v:refname | head -n 1 || true)
+          if [ -z "$BASE_TAG" ]; then
+            echo "Could not determine upstream base tag from HEAD." >&2
+            exit 1
+          fi
+
+          LATEST_JSON=$(gh api "repos/${UPSTREAM_REPO}/releases/latest")
+          LATEST_TAG=$(printf '%s' "$LATEST_JSON" | jq -r '.tag_name')
+          if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" = "null" ]; then
+            echo "Could not determine latest upstream release." >&2
+            exit 1
+          fi
+
+          echo "Current base tag: ${BASE_TAG}"
+          echo "Latest upstream tag: ${LATEST_TAG}"
+
+          OPEN_ISSUES=$(gh issue list \
+            --repo "$FORK_REPO" \
+            --label "$SYNC_LABEL" \
+            --state open \
+            --json number,title)
+
+          if git merge-base --is-ancestor "${LATEST_TAG}^{commit}" HEAD 2>/dev/null; then
+            echo "scheduler already includes ${LATEST_TAG}."
+            for num in $(printf '%s' "$OPEN_ISSUES" | jq -r '.[].number'); do
+              gh issue close "$num" \
+                --repo "$FORK_REPO" \
+                --comment "Resolved: \`scheduler\` now includes upstream \`${LATEST_TAG}\`."
+            done
+            exit 0
+          fi
+
+          RELEASES_JSON=$(gh api "repos/${UPSTREAM_REPO}/releases?per_page=20")
+
+          export BASE_TAG LATEST_TAG RELEASES_JSON OPEN_ISSUES
+          node <<'EOF'
+          const { execFileSync } = require('node:child_process');
+
+          const forkRepo = process.env.FORK_REPO;
+          const upstreamRepo = process.env.UPSTREAM_REPO;
+          const syncLabel = process.env.SYNC_LABEL;
+          const baseTag = process.env.BASE_TAG;
+          const latestTag = process.env.LATEST_TAG;
+          const releases = JSON.parse(process.env.RELEASES_JSON);
+          const openIssues = JSON.parse(process.env.OPEN_ISSUES);
+
+          const pending = [];
+          for (const rel of releases) {
+            if (rel.draft || rel.prerelease) continue;
+            if (rel.tag_name === baseTag) break;
+            pending.push(rel);
+          }
+
+          const isSecurity = pending.some((rel) =>
+            /\b(security|cve-\d{4}-\d+)\b/i.test(`${rel.name || ''}\n${rel.body || ''}`)
+          );
+
+          const prefix = isSecurity ? '[SECURITY] ' : '';
+          const title = `${prefix}Upstream Postiz update: ${latestTag} (current: ${baseTag})`;
+
+          const releaseLines = pending.map((rel) => {
+            const label = rel.name && rel.name !== rel.tag_name
+              ? `\`${rel.tag_name}\` — ${rel.name}`
+              : `\`${rel.tag_name}\``;
+            const date = rel.published_at ? rel.published_at.slice(0, 10) : '';
+            return `- [${label}](${rel.html_url})${date ? ` (${date})` : ''}`;
+          });
+
+          const body = [
+            `New upstream Postiz release(s) are available since \`${baseTag}\`.`,
+            '',
+            `- **Current fork base:** \`${baseTag}\``,
+            `- **Latest upstream release:** \`${latestTag}\``,
+            `- **Upstream diff:** https://github.com/${upstreamRepo}/compare/${baseTag}...${latestTag}`,
+            '',
+            '## Releases since current base',
+            ...(releaseLines.length > 0 ? releaseLines : [`- \`${latestTag}\``]),
+            '',
+            '## Sync checklist',
+            '- [ ] Review upstream diff and release notes (especially Prisma schema, TikTok/Meta providers, auth, and `Dockerfile.dev`)',
+            '- [ ] Merge tag into `scheduler` (do not rebase/force-push): `git fetch upstream --tags && git merge --no-ff ' + latestTag + '`',
+            '- [ ] Verify fork invariants (branding, `/privacy`, `/terms`, `/guide`, local login, TikTok privacy/duration/URL pull/disclosures)',
+            '- [ ] Update `NOTICE.md` with the new upstream base commit and date',
+            '- [ ] Build and run `node --test tests/scheduler.test.cjs`',
+            '- [ ] Push `scheduler`, pin the new SHA in `homelab-maint` (`stacks/postiz/compose.yaml` + `scheduler.caddy`), and run the host release procedure',
+            '',
+            'See [`docs/upstream-sync.md`](https://github.com/' + forkRepo + '/blob/scheduler/docs/upstream-sync.md) for the full runbook.',
+          ].join('\n');
+
+          // Ensure label exists
+          try {
+            execFileSync(
+              'gh',
+              [
+                'label', 'create', syncLabel,
+                '--repo', forkRepo,
+                '--color', '0e8a16',
+                '--description', 'Upstream Postiz release sync tracking',
+              ],
+              { stdio: 'pipe' }
+            );
+          } catch {
+            // Label already exists
+          }
+
+          if (openIssues.length > 0) {
+            const existing = openIssues[0];
+            if (existing.title === title) {
+              console.log(`Issue #${existing.number} is already up to date for ${latestTag}.`);
+              process.exit(0);
+            }
+            execFileSync(
+              'gh',
+              [
+                'issue', 'edit', String(existing.number),
+                '--repo', forkRepo,
+                '--title', title,
+                '--body', body,
+              ],
+              { stdio: 'inherit' }
+            );
+            console.log(`Updated issue #${existing.number} for ${latestTag}.`);
+          } else {
+            execFileSync(
+              'gh',
+              [
+                'issue', 'create',
+                '--repo', forkRepo,
+                '--label', syncLabel,
+                '--title', title,
+                '--body', body,
+              ],
+              { stdio: 'inherit' }
+            );
+            console.log(`Created upstream sync issue for ${latestTag}.`);
+          }
+          EOF
