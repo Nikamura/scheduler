@@ -272,7 +272,7 @@
     "ts-jest": "^29.1.0",
     "tsup": "^8.5.0",
     "typescript": "5.5.4",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "4.1.12"
   },
@@ -300,7 +300,8 @@
       "@walletconnect/universal-provider>lodash": "^4.18.1",
       "engine.io-client>ws": "^8.23.1",
       "request>form-data": "^2.5.6",
-      "viem>ws": "^8.23.1"
+      "viem>ws": "^8.23.1",
+      "vite": "^8.3.7"
     },
     "onlyBuiltDependencies": [
       "bcrypt"
